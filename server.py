@@ -22,7 +22,7 @@ async def process_image(file: UploadFile, subject: str):
     image = Image.open(io.BytesIO(image_data))
     prompt = SUBJECT_PROMPTS.get(subject, SUBJECT_PROMPTS["other"])
     response = client.models.generate_content(
-        model="gemini-1.5-flash",
+        model="gemini-2.0-flash-lite",
         contents=[prompt, image]
     )
     return response.text
