@@ -1,13 +1,13 @@
 import os
 from fastapi import FastAPI, UploadFile, File, Form
 from fastapi.responses import JSONResponse
-import google.generativeai as genai
+from google import genai
 from PIL import Image
 import io
 
 app = FastAPI()
 
-genai.configure(api_key=os.environ["GEMINI_API_KEY"])
+client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
 
 SUBJECT_PROMPTS = {
     "math": "Реши математический пример или задачу на этом фото. Дай только ответ с кратким пояснением.",
@@ -20,10 +20,11 @@ SUBJECT_PROMPTS = {
 async def process_image(file: UploadFile, subject: str):
     image_data = await file.read()
     image = Image.open(io.BytesIO(image_data))
-    # Используем актуальную модель
-    model = genai.GenerativeModel("gemini-1.5-flash-latest")
     prompt = SUBJECT_PROMPTS.get(subject, SUBJECT_PROMPTS["other"])
-    response = model.generate_content([prompt, image])
+    response = client.models.generate_content(
+        model="gemini-1.5-flash",
+        contents=[prompt, image]
+    )
     return response.text
 
 @app.post("/check-task")
