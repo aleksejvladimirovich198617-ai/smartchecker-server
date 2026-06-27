@@ -17,18 +17,27 @@ SUBJECT_PROMPTS = {
     "other": "Помоги с заданием на фото: дай правильный ответ и объяснение."
 }
 
+async def process_image(file: UploadFile, subject: str):
+    image_data = await file.read()
+    image = Image.open(io.BytesIO(image_data))
+    # Используем актуальную модель
+    model = genai.GenerativeModel("gemini-1.5-flash-latest")
+    prompt = SUBJECT_PROMPTS.get(subject, SUBJECT_PROMPTS["other"])
+    response = model.generate_content([prompt, image])
+    return response.text
+
 @app.post("/check-task")
 async def check_task(file: UploadFile = File(...), subject: str = Form("other")):
     try:
-        image_data = await file.read()
-        image = Image.open(io.BytesIO(image_data))
-
-        model = genai.GenerativeModel("gemini-1.5-flash")
-        prompt = SUBJECT_PROMPTS.get(subject, SUBJECT_PROMPTS["other"])
-        response = model.generate_content([prompt, image])
-
-        answer = response.text
+        answer = await process_image(file, subject)
         return JSONResponse(content={"answer": answer, "error": None})
+    except Exception as e:
+        return JSONResponse(content={"answer": None, "error": str(e)})
 
+@app.post("/check-math")
+async def check_math(file: UploadFile = File(...), subject: str = Form("math")):
+    try:
+        answer = await process_image(file, subject)
+        return JSONResponse(content={"answer": answer, "error": None})
     except Exception as e:
         return JSONResponse(content={"answer": None, "error": str(e)})
